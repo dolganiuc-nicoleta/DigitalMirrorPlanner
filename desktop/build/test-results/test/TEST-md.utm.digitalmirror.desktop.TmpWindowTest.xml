@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="md.utm.digitalmirror.desktop.TmpWindowTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-29T16:56:38.942Z" hostname="DESKTOP-TVHC3T1" time="0.267">
-  <properties/>
-  <testcase name="read" classname="md.utm.digitalmirror.desktop.TmpWindowTest" time="0.257"/>
-  <system-out><![CDATA[WIN exe=PacketTracer titleLen=2 idleMs=4235
-]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

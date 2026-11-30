@@ -16,3 +16,7 @@ local.properties
 .idea/deviceManager.xml
 google-services.json
 
+
+# rezultatele compilării din fiecare modul (core, desktop)
+/core/build
+/desktop/build
