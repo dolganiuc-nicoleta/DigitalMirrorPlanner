@@ -120,4 +120,11 @@ class DesktopAuth(private val home: File = AppDirs.root) {
 object AppDirs {
     val root: File = File(System.getProperty("user.home"), ".digitalmirror")
     fun forUser(uid: String): File = File(root, uid).apply { mkdirs() }
+
+    /** Un identificator al acestui calculator, ca serverul să nu-l anunțe de propriile schimbări. */
+    val deviceId: String by lazy {
+        val f = File(root.apply { mkdirs() }, "device-id")
+        f.takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotBlank() }
+            ?: java.util.UUID.randomUUID().toString().also { f.writeText(it) }
+    }
 }

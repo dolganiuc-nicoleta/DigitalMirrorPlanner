@@ -58,6 +58,14 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <!-- anunțurile serverului („s-a schimbat ceva pe alt dispozitiv”), fără notificare vizibilă -->
+        <service
+            android:name=".data.sync.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".reminder.ActivityReminderReceiver"
             android:exported="false" />

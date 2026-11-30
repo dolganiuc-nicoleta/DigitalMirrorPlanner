@@ -276,21 +276,30 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
         }
     }
 
+    /** O cerere venită cât rula deja o sincronizare (de ex. un anunț de la server): mai rulăm o dată după ea. */
+    private var again = false
+
     suspend fun syncNow() {
-        if (syncing || !api.isConfigured) return
+        if (!api.isConfigured) return
+        if (syncing) { again = true; return }
         syncing = true
-        syncStatus = try {
-            val r = api.sync(store)
-            if (r.pulled > 0) version++
-            "Sincronizat la " + java.time.LocalTime.now().withNano(0).toString().take(5)
-        } catch (e: Exception) {
-            e.message ?: "Sincronizarea nu a mers."
+        try {
+            do {
+                again = false
+                syncStatus = try {
+                    val r = api.sync(store)
+                    if (r.pulled > 0) version++
+                    "Sincronizat la " + java.time.LocalTime.now().withNano(0).toString().take(5)
+                } catch (e: Exception) {
+                    e.message ?: "Sincronizarea nu a mers."
+                }
+            } while (again)
         } finally {
             syncing = false
         }
     }
 
-    /** Sincronizarea de fundal: la pornire și apoi la fiecare minut. */
+    /** Sincronizarea de fundal: la pornire și apoi la fiecare minut (rezervă, dacă un anunț se pierde). */
     fun startAutoSync() {
         scope.launch {
             while (true) {
@@ -298,7 +307,62 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
                 delay(60_000)
             }
         }
+        startLive()
     }
+
+    /** Adevărat cât legătura cu serverul e deschisă (schimbările de pe telefon vin în câteva secunde). */
+    var live by mutableStateOf(false)
+        private set
+
+    /**
+     * Legătura deschisă cu serverul: când telefonul trimite o schimbare, serverul ne anunță și ne sincronizăm imediat.
+     * Cât nu stai la calculator (peste 10 minute fără tastatură și mouse), legătura se închide, ca serverul
+     * din Azure să se poată opri (costă doar cât rulează); se redeschide când revii, cu o sincronizare.
+     */
+    private fun startLive() {
+        scope.launch {
+            var failures = 0
+            while (true) {
+                if (!api.isConfigured || userAway()) {
+                    live = false
+                    delay(15_000)
+                    continue
+                }
+                val watcher = scope.launch {
+                    // închidem legătura dacă pleci de la calculator
+                    while (!userAway()) delay(30_000)
+                }
+                val listening = scope.launch {
+                    try {
+                        live = true
+                        api.listen { scope.launch { syncNow() } }
+                        failures = 0
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failures++
+                    } finally {
+                        live = false
+                    }
+                }
+                // oricare se termină primul: legătura închisă sau plecarea de la calculator
+                kotlinx.coroutines.selects.select<Unit> {
+                    watcher.onJoin {}
+                    listening.onJoin {}
+                }
+                watcher.cancel()
+                listening.cancel()
+                listening.join()
+                // după o reconectare putem fi rămas în urmă: sincronizăm o dată
+                syncNow()
+                delay((failures.coerceAtMost(6) * 10_000L).coerceAtLeast(1_000))
+            }
+        }
+    }
+
+    private fun userAway(): Boolean =
+        md.utm.digitalmirror.desktop.tracking.ActiveWindow.isSupported &&
+                md.utm.digitalmirror.desktop.tracking.ActiveWindow.idleMillis() > 10 * 60_000
 
     // ---- AI ----
 

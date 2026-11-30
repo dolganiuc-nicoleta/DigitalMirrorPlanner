@@ -48,12 +48,15 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             )
         }
 
-        /** O sincronizare acum (sau imediat ce apare internetul); cererile repetate se unesc într-una. */
+        /**
+         * O sincronizare acum (sau imediat ce apare internetul). Dacă una rulează deja, aceasta vine după ea
+         * (nu o întrerupe), ca o schimbare făcută între timp să plece și ea.
+         */
         fun runNow(context: Context) {
             if (!SyncEngine.isPossible) return
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NOW,
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(network).build()
             )
         }

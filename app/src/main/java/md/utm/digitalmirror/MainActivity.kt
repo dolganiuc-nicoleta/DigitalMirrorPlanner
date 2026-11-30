@@ -75,6 +75,8 @@ class MainActivity : ComponentActivity() {
             UsageCollector.collectMissing(applicationContext)
             // zonele locurilor se pierd la repornirea telefonului, așa că le verificăm la fiecare revenire
             GeofenceManager.sync(applicationContext)
+            // ca serverul să ne poată anunța imediat ce se schimbă ceva pe desktop
+            runCatching { md.utm.digitalmirror.data.sync.PushRegistration.ensure(applicationContext) }
         }
         // ce s-a schimbat pe desktop (sau pe alt telefon) apare când revii în aplicație
         md.utm.digitalmirror.data.sync.SyncWorker.schedule(applicationContext)

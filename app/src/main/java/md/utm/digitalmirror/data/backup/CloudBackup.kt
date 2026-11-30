@@ -103,6 +103,8 @@ object CloudBackup {
             conn.connectTimeout = 15_000
             conn.readTimeout = 60_000
             conn.setRequestProperty("Authorization", "Bearer $token")
+            // serverul nu ne anunță de propriile schimbări
+            md.utm.digitalmirror.data.sync.PushRegistration.knownDeviceId?.let { conn.setRequestProperty("X-Device-Id", it) }
             if (body != null) {
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")

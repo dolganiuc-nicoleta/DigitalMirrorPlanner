@@ -390,6 +390,8 @@ abstract class AppDatabase : RoomDatabase() {
                     .addCallback(SyncSchema)   // triggerele care țin evidența schimbărilor, pentru sincronizare
                     .build()
                     .also { INSTANCE = it }
+                    // orice schimbare a datelor sincronizate pleacă la server în câteva secunde
+                    .also { md.utm.digitalmirror.data.sync.SyncTrigger.install(context.applicationContext, it) }
             }
     }
 }

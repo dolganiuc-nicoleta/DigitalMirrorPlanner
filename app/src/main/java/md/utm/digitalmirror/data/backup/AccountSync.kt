@@ -43,6 +43,8 @@ object AccountSync {
     suspend fun signOut(context: Context): Result<Unit> = try {
         if (CloudConfig.isConfigured && AuthRepository.isSignedIn) {
             CloudBackup.upload(context)
+            // telefonul nu mai primește anunțuri de sincronizare pentru acest cont
+            md.utm.digitalmirror.data.sync.PushRegistration.unregister(context)
             // videourile capsulelor nu urcă în cloud; rămân pe telefon, în folderul contului, ascunse de alte conturi
             CapsuleVideo.stashLegacy(context)
             wipeLocal(context)

@@ -1,6 +1,9 @@
 package md.utm.digitalmirror.desktop.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import md.utm.digitalmirror.desktop.Config
 import org.json.JSONArray
@@ -56,6 +59,36 @@ class ServerApi(private val auth: DesktopAuth) {
         SyncResult(pushed, pulled, conflicts)
     }
 
+    /**
+     * GET /sync/events: o legătură deschisă prin care serverul spune „changed” imediat ce telefonul a trimis ceva.
+     * Rulează până se închide legătura (serverul o închide după ~45 de minute, ca tokenul să fie reîmprospătat)
+     * sau până e anulată corutina; apelantul o redeschide.
+     */
+    suspend fun listen(onChanged: () -> Unit) = withContext(Dispatchers.IO) {
+        if (!isConfigured) throw ServerException("Serverul nu e configurat.")
+        val request = HttpRequest.newBuilder(URI(Config.CLOUD_URL + "/sync/events"))
+            .header("Authorization", "Bearer ${auth.token()}")
+            .header("X-Device-Id", AppDirs.deviceId)
+            .header("Accept", "text/event-stream")
+            .GET()
+            .build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
+        val body = response.body()
+        coroutineScope {
+            // citirea blochează firul; la anulare, acest „paznic” închide fluxul, iar citirea se termină
+            val closer = launch { try { awaitCancellation() } finally { runCatching { body.close() } } }
+            try {
+                if (response.statusCode() == 401) auth.token(force = true)
+                if (response.statusCode() !in 200..299) throw ServerException("Serverul a răspuns cu eroarea ${response.statusCode()}.")
+                body.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    for (line in lines) if (line == "event: changed") onChanged()
+                }
+            } finally {
+                closer.cancel()
+            }
+        }
+    }
+
     /** POST /ai/balance: aceleași date ca pe telefon; întoarce rezumatul și mutările propuse. */
     suspend fun balance(body: JSONObject): JSONObject = withContext(Dispatchers.IO) { JSONObject(post("/ai/balance", body.toString())) }
 
@@ -66,6 +99,7 @@ class ServerApi(private val auth: DesktopAuth) {
             val request = HttpRequest.newBuilder(URI(Config.CLOUD_URL + path))
                 .timeout(Duration.ofSeconds(60))
                 .header("Authorization", "Bearer $token")
+                .header("X-Device-Id", AppDirs.deviceId)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build()

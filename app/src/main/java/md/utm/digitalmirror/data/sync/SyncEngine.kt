@@ -52,7 +52,13 @@ object SyncEngine {
     val isPossible: Boolean get() = CloudConfig.isConfigured && AuthRepository.isSignedIn
 
     suspend fun sync(context: Context): Result = mutex.withLock {
-        withContext(Dispatchers.IO) { run(context.applicationContext) }
+        withContext(Dispatchers.IO) {
+            PushRegistration.deviceId(context)   // pentru antetul X-Device-Id
+            run(context.applicationContext).also {
+                // și după intrarea în cont: serverul trebuie să știe unde să ne anunțe (o singură trimitere pe cont)
+                runCatching { PushRegistration.ensure(context.applicationContext) }
+            }
+        }
     }
 
     private suspend fun run(context: Context): Result {
