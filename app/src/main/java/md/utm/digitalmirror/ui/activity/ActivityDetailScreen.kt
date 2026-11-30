@@ -154,6 +154,7 @@ private fun ThisTimeCard(a: Activity, sessionCount: Int) {
                         "MANUAL" -> " · corectat de tine"
                         "AS_PLANNED" -> " · copiat din plan"
                         "LOCATION" -> " · din locație"
+                        "COMPUTER" -> " · măsurat pe calculator"
                         else -> ""
                     }
                 )
@@ -163,7 +164,7 @@ private fun ThisTimeCard(a: Activity, sessionCount: Int) {
             val actual = a.actualMinutes
             val guess = a.userGuessMinutes
             val est = a.estimatedMinutes
-            if (actual != null && guess != null && est != null && a.actualSource in setOf("TIMER", "MANUAL", "LOCATION")) {
+            if (actual != null && guess != null && est != null && a.actualSource in setOf("TIMER", "MANUAL", "LOCATION", "COMPUTER")) {
                 val userError = abs(actual - guess)
                 val appError = abs(actual - est)
                 Text(
@@ -263,7 +264,7 @@ private fun HistoryHeader() {
 @Composable
 private fun HistoryRow(a: Activity) {
     val planned = a.userEstimatedMinutes ?: a.estimatedMinutes
-    val reliable = a.actualSource in setOf("TIMER", "MANUAL", "LOCATION")
+    val reliable = a.actualSource in setOf("TIMER", "MANUAL", "LOCATION", "COMPUTER")
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             formatDay(a.date) + (a.plannedStartMinute?.let { " · ${formatMinute(it)}" } ?: ""),

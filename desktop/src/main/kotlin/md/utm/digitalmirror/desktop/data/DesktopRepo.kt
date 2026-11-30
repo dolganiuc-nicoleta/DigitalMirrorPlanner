@@ -238,6 +238,52 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
         }
     }
 
+    // ---- închiderea zilei ----
+
+    /** Ce s-a întâmplat cu o activitate: DONE, PARTIAL, POSTPONED (trece pe mâine) sau ABANDONED. */
+    data class Closing(val uid: String, val state: String, val minutes: Int?, val source: String?)
+
+    /** Propunerea pentru o activitate deschisă: durata din cronometru, din măsurarea calculatorului sau cea planificată. */
+    fun closingProposal(a: Act): Closing {
+        val tracked = trackedMinutes(a.uid)
+        val measured = a.actualMinutes ?: 0
+        return when {
+            tracked > 0 && tracked >= measured -> Closing(a.uid, "DONE", tracked, "TIMER")
+            measured > 0 -> Closing(a.uid, "DONE", measured, a.data.optString("actualSource").ifBlank { "COMPUTER" })
+            else -> Closing(a.uid, "DONE", a.plannedMinutes, "AS_PLANNED")
+        }
+    }
+
+    /** „Închide ziua”: aplică toate deciziile deodată (o singură sincronizare). Cele amânate trec pe ziua următoare. */
+    fun closeDay(decisions: List<Closing>) {
+        running()?.takeIf { r -> decisions.any { it.uid == r.activityUid } }?.let { stopTimer() }
+        val byUid = activities().associateBy { it.uid }
+        for (c in decisions) {
+            val a = byUid[c.uid] ?: continue
+            val d = JSONObject(a.data.toString())
+            when (c.state) {
+                "POSTPONED" -> {
+                    d.put("date", a.date.plusDays(1).toString())
+                    d.put("state", if ((a.actualMinutes ?: 0) > 0) "IN_PROGRESS" else "PLANNED")
+                    d.put("postponedCount", d.optInt("postponedCount") + 1)
+                }
+                "ABANDONED" -> {
+                    val tracked = trackedMinutes(a.uid)
+                    d.put("state", "ABANDONED")
+                    d.put("actualMinutes", if (tracked > 0) tracked else JSONObject.NULL)
+                    d.put("actualSource", if (tracked > 0) "TIMER" else JSONObject.NULL)
+                }
+                else -> {
+                    d.put("state", c.state)
+                    d.put("actualMinutes", c.minutes ?: 0)
+                    d.put("actualSource", c.source ?: JSONObject.NULL)
+                }
+            }
+            store.put("activity", a.uid, d)
+        }
+        changed()
+    }
+
     // ---- măsurarea automată ----
 
     /** Timpul măsurat pe calculator se adaugă la durata reală a activității (sursa: „COMPUTER”). */

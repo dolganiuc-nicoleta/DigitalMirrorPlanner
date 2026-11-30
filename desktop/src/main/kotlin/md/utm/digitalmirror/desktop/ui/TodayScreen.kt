@@ -68,7 +68,16 @@ fun TodayScreen(repo: DesktopRepo, tracker: md.utm.digitalmirror.desktop.trackin
     Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         // stânga: ziua
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Azi, ${today.dayOfMonth} ${MONTHS_FULL[today.monthValue - 1]}", fontFamily = Fraunces, style = MaterialTheme.typography.headlineMedium)
+            var closing by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Azi, ${today.dayOfMonth} ${MONTHS_FULL[today.monthValue - 1]}", fontFamily = Fraunces, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                // activitățile deschise de azi și cele rămase din zilele trecute
+                val openCount = remember(version) { repo.activities().count { it.open && !it.date.isAfter(today) } }
+                if (openCount > 0) {
+                    FilledTonalButton(onClick = { closing = true }) { Text("Închide ziua · $openCount") }
+                }
+            }
+            if (closing) CloseDayDialog(repo) { closing = false }
             LoadBar(day.plannedMinutes, day.capacity, day.load)
             Text(
                 "${duration(day.plannedMinutes)} planificat din ~${duration(day.capacity)} cât încape" +

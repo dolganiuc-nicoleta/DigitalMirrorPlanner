@@ -85,7 +85,7 @@ interface ActivityDao {
     SELECT * FROM activity
     WHERE state = 'DONE'
       AND actualMinutes > 0
-      AND (actualSource IN ('TIMER', 'MANUAL', 'LOCATION') OR actualSource IS NULL)
+      AND (actualSource IN ('TIMER', 'MANUAL', 'LOCATION', 'COMPUTER') OR actualSource IS NULL)
     ORDER BY date DESC
     LIMIT :limit
 """)

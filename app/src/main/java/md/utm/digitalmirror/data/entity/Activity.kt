@@ -57,5 +57,6 @@ data class Activity(
         const val SOURCE_CALENDAR = "CALENDAR"
         const val SOURCE_HEALTH = "HEALTH"
         const val SOURCE_LOCATION = "LOCATION"   // cât timp a fost telefonul la locul activității
+        const val SOURCE_COMPUTER = "COMPUTER"   // timpul lucrat la calculator, măsurat de aplicația desktop
     }
 }

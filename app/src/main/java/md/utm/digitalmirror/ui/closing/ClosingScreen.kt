@@ -297,6 +297,7 @@ private fun CompactDraft(
                         when (draft.source) {
                             "TIMER" -> "din cronometru"
                             "LOCATION" -> "din locație"
+                            "COMPUTER" -> "măsurat pe calculator"
                             "AS_PLANNED" -> "cât ai planificat"
                             "MANUAL" -> "corectată de tine"
                             else -> null
@@ -591,6 +592,7 @@ private fun DraftCard(
                                 "AS_PLANNED" -> Hint("copiată din plan · corectează dacă a durat altfel")
                                 "TIMER" -> Hint("din cronometru")
                                 "LOCATION" -> Hint("din locație: cât ai fost la loc · corectează dacă a durat altfel")
+                                "COMPUTER" -> Hint("măsurat pe calculator")
                                 "MANUAL" -> Hint("corectată de tine")
                             }
                         }
