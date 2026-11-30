@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import md.utm.digitalmirror.data.geo.GeofenceManager
 import md.utm.digitalmirror.data.health.HealthSync
@@ -27,6 +28,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // cât aplicația e în față, ce schimbi pe desktop apare aici în cel mult un minut
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                while (true) {
+                    kotlinx.coroutines.delay(60_000)
+                    if (md.utm.digitalmirror.data.sync.SyncEngine.isPossible) {
+                        runCatching { md.utm.digitalmirror.data.sync.SyncEngine.sync(applicationContext) }
+                    }
+                }
+            }
+        }
 
         ReminderNotifications.createChannel(this)
         ReminderScheduler.schedule(this)

@@ -21,7 +21,7 @@ import md.utm.digitalmirror.desktop.tracking.WorkTracker
 import md.utm.digitalmirror.domain.WindowMatch
 import java.time.LocalDate
 
-private fun secs(s: Long): String = duration(((s + 30) / 60).toInt())
+private fun secs(s: Long): String = if (s in 1..59) "< 1 min" else duration(((s + 30) / 60).toInt())
 
 /**
  * „Timp pe calculator azi”: cât ai lucrat, cât te-au tras distragerile, cât ai fost plecat, pe programe;
@@ -67,7 +67,7 @@ fun ComputerScreen(repo: DesktopRepo, tracker: WorkTracker) {
         tracker.current?.let { now ->
             item {
                 Text(
-                    "Acum: ${WindowMatch.appName(now.exe)} · ${WindowMatch.cleanTitle(now.title).ifBlank { "—" }}",
+                    "Acum: ${WindowMatch.displayName(now.exe, now.title)} · ${WindowMatch.cleanTitle(now.title).ifBlank { "—" }}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
@@ -110,7 +110,7 @@ fun ComputerScreen(repo: DesktopRepo, tracker: WorkTracker) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        WindowMatch.appName(t.exe) + if (t.kind == WindowMatch.Kind.DISTRACTION) " · distragere" else "",
+                        WindowMatch.displayName(t.exe, t.topTitles.firstOrNull()?.first.orEmpty()) + if (t.kind == WindowMatch.Kind.DISTRACTION) " · distragere" else "",
                         fontWeight = FontWeight.Medium, modifier = Modifier.width(200.dp)
                     )
                     Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {

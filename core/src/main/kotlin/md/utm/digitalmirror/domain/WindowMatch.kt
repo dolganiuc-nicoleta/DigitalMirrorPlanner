@@ -35,6 +35,10 @@ object WindowMatch {
 
     fun appName(exe: String): String = APP_NAMES[exe.lowercase()] ?: exe.replaceFirstChar { it.uppercase() }
 
+    /** Numele de afișat: aplicația noastră rulează în Java, dar titlul ferestrei o arată („DigitalMirror”). */
+    fun displayName(exe: String, title: String): String =
+        if (exe.lowercase() in setOf("java", "javaw") && title.startsWith("DigitalMirror")) "DigitalMirror" else appName(exe)
+
     fun cleanTitle(title: String): String = title.replace(SUFFIX, "").trim()
 
     fun kind(exe: String, title: String): Kind {

@@ -3,6 +3,7 @@ package md.utm.digitalmirror.ui.profile
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -99,33 +100,35 @@ fun ProfileScreen(
                                 var lastSync by remember { mutableLongStateOf(md.utm.digitalmirror.data.sync.SyncPrefs.lastSync(context)) }
                                 var syncing by remember { mutableStateOf(false) }
                                 var syncMessage by remember { mutableStateOf<String?>(null) }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        syncMessage ?: if (lastSync == 0L) "Încă nesincronizat cu desktopul"
-                                        else "Sincronizat la " + java.time.Instant.ofEpochMilli(lastSync)
+                                // se face singură; atingerea rândului o forțează, pentru cazurile rare
+                                Text(
+                                    when {
+                                        syncing -> "Se sincronizează…"
+                                        syncMessage != null -> syncMessage!!
+                                        lastSync == 0L -> "Încă nesincronizat"
+                                        else -> "Sincronizat la " + java.time.Instant.ofEpochMilli(lastSync)
                                             .atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-                                            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(
-                                        enabled = !syncing,
-                                        onClick = {
+                                            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(enabled = !syncing) {
                                             syncing = true
                                             scope.launch {
                                                 syncMessage = try {
                                                     val r = md.utm.digitalmirror.data.sync.SyncEngine.sync(context)
                                                     lastSync = md.utm.digitalmirror.data.sync.SyncPrefs.lastSync(context)
-                                                    "Trimise ${r.pushed}, primite ${r.pulled}" + if (r.conflicts > 0) " · ${r.conflicts} conflicte" else ""
+                                                    null   // a mers: arătăm din nou ora
                                                 } catch (e: Exception) {
-                                                    e.message ?: "Sincronizarea nu a mers."
+                                                    e.message ?: "Sincronizarea nu a mers. Atinge ca să încerci din nou."
                                                 }
                                                 syncing = false
                                             }
                                         }
-                                    ) { Text(if (syncing) "Se sincronizează…" else "Sincronizează acum") }
-                                }
+                                        .padding(vertical = 4.dp)
+                                )
                             }
                         } else {
                             Button(onClick = onOpenAuth) { Text("Autentifică-te sau creează cont") }

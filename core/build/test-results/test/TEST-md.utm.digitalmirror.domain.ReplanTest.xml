@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="md.utm.digitalmirror.domain.ReplanTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-29T16:56:09.154Z" hostname="DESKTOP-TVHC3T1" time="0.017">
+<testsuite name="md.utm.digitalmirror.domain.ReplanTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-29T18:32:21.533Z" hostname="DESKTOP-TVHC3T1" time="0.014">
   <properties/>
-  <testcase name="cursurile nu se muta si nici nu se suprapun" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.013"/>
+  <testcase name="cursurile nu se muta si nici nu se suprapun" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.01"/>
   <testcase name="ce era in intrerupere se muta dupa ea" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.001"/>
-  <testcase name="ce era dupa intrerupere si inca incape ramane pe loc" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.0"/>
-  <testcase name="ce nu mai incape azi trece pe maine" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.002"/>
-  <testcase name="mutarile nu se suprapun intre ele si pastreaza ordinea" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.0"/>
+  <testcase name="ce era dupa intrerupere si inca incape ramane pe loc" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.001"/>
+  <testcase name="ce nu mai incape azi trece pe maine" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.001"/>
+  <testcase name="mutarile nu se suprapun intre ele si pastreaza ordinea" classname="md.utm.digitalmirror.domain.ReplanTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
