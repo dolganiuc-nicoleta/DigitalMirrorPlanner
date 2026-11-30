@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "DigitalMirrorPlanner"
 include(":app")
 include(":core")      // logica comună: telefonul și desktopul folosesc același cod
+include(":desktop")   // aplicația pentru calculator (Compose Desktop)
  
