@@ -102,10 +102,31 @@ object SyncEngine {
             if (!json.optBoolean("more")) break
         }
 
+        mergeDuplicateCategories(room, db)   // o interogare mică; prinde și dublurile rămase de la sincronizări vechi
         if (touched.isNotEmpty()) refreshReminders(context, db, touched)
         SyncPrefs.setLastSync(context, System.currentTimeMillis())
         Log.i(TAG, "sincronizat: trimise $pushed, primite $pulled, conflicte $conflicts")
         return Result(pushed, pulled, conflicts)
+    }
+
+    /**
+     * Fiecare dispozitiv își creează la instalare categoriile implicite („Studiu”, „Sport”…), cu UUID-uri proprii;
+     * după prima sincronizare ar apărea de două ori. Le unim: rămâne cea cu UUID-ul cel mai mic (aceeași alegere
+     * pe toate dispozitivele), activitățile și sarcinile trec la ea, iar ștergerea celeilalte pleacă la server ca orice schimbare.
+     */
+    private suspend fun mergeDuplicateCategories(room: AppDatabase, db: SupportSQLiteDatabase) {
+        data class Cat(val id: Long, val uid: String, val key: String)
+        val cats = mutableListOf<Cat>()
+        db.query("SELECT id, uid, name FROM category WHERE uid IS NOT NULL").use { c ->
+            while (c.moveToNext()) cats += Cat(c.getLong(0), c.getString(1), c.getString(2).trim().lowercase())
+        }
+        val dao = room.categoryDao()
+        var merged = 0
+        cats.groupBy { it.key }.values.filter { it.size > 1 }.forEach { group ->
+            val keep = group.minBy { it.uid }
+            group.filter { it.id != keep.id }.forEach { dao.merge(it.id, keep.id); merged++ }
+        }
+        if (merged > 0) Log.i(TAG, "categorii dublate unite: $merged")
     }
 
     // ---- ce trimitem ----
