@@ -20,3 +20,7 @@ google-services.json
 # rezultatele compilării din fiecare modul (core, desktop)
 /core/build
 /desktop/build
+
+# fișierele de lucru ale compilatorului Kotlin și ale editorului (se schimbă la fiecare deschidere)
+/.kotlin
+/.idea/claudeCodeEditorTabs.xml
