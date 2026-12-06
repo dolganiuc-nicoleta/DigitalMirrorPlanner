@@ -137,10 +137,15 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
 
     // ---- schimbări ----
 
-    /** Ce scrii într-o zi („licență 2h, sală 1h la 18”): una sau mai multe activități în ziua aceea. */
-    fun add(date: LocalDate, text: String) {
+    /**
+     * Ce scrii într-o zi („licență 2h, sală 1h la 18”): una sau mai multe activități în ziua aceea.
+     * [atMinute] = ora la care ai dat clic în orar (dacă textul nu spune alta). Întoarce UUID-ul primei activități.
+     */
+    fun add(date: LocalDate, text: String, atMinute: Int? = null): String? {
         val items = QuickCapture.parse(text, date).filter { it.title.isNotBlank() }
-        if (items.isEmpty()) return
+            .map { if (it.startMinute == null && atMinute != null) it.copy(startMinute = atMinute) else it }
+        if (items.isEmpty()) return null
+        var first: String? = null
         val cats = categories()
         val known = activities().mapNotNull { a ->
             a.categoryUid?.let { cu -> cats.indexOfFirst { it.uid == cu }.takeIf { it >= 0 } }
@@ -152,7 +157,7 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
             val data = JSONObject()
                 .put("title", item.title.trim())
                 .put("categoryUid", catIndex?.let { cats[it.toInt()].uid } ?: JSONObject.NULL)
-                .put("date", date.toString())
+                .put("date", (item.date ?: date).toString())   // „mâine”, „joi” din text au întâietate
                 .put("plannedStartMinute", item.startMinute ?: JSONObject.NULL)
                 .put("userGuessMinutes", item.minutes ?: JSONObject.NULL)
                 .put("estimatedMinutes", JSONObject.NULL)
@@ -170,9 +175,12 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
                 .put("weekTaskUid", JSONObject.NULL)
                 .put("placeId", JSONObject.NULL)
                 .put("prepStepId", JSONObject.NULL)
-            store.put("activity", UUID.randomUUID().toString().replace("-", ""), data)
+            val uid = UUID.randomUUID().toString().replace("-", "")
+            if (first == null) first = uid
+            store.put("activity", uid, data)
         }
         changed()
+        return first
     }
 
     private fun update(act: Act, change: JSONObject.() -> Unit) {
@@ -237,6 +245,67 @@ class DesktopRepo(private val api: ServerApi, uid: String, private val scope: Co
             put("actualSource", if (tracked > 0) "TIMER" else "AS_PLANNED")
         }
     }
+
+    // ---- editarea unei activități (panoul de detalii) ----
+
+    fun act(uid: String): Act? = activities().firstOrNull { it.uid == uid }
+
+    private fun edit(uid: String, change: JSONObject.() -> Unit) { act(uid)?.let { update(it, change) } }
+
+    fun setTitle(uid: String, title: String) {
+        if (title.isBlank()) return
+        edit(uid) { put("title", title.trim()); put("titleKey", TitleKey.of(title)) }
+    }
+
+    fun setCategory(uid: String, categoryUid: String?) = edit(uid) { put("categoryUid", categoryUid ?: JSONObject.NULL) }
+
+    /** Ora de început (minute de la miezul nopții) sau null = „fără oră”. */
+    fun setStart(uid: String, minute: Int?) = edit(uid) { put("plannedStartMinute", minute?.coerceIn(0, 24 * 60 - 5) ?: JSONObject.NULL) }
+
+    fun setPlanned(uid: String, minutes: Int) = edit(uid) { put("userEstimatedMinutes", minutes.coerceIn(5, 16 * 60)) }
+
+    fun setNote(uid: String, note: String) = edit(uid) { put("note", note) }
+
+    /** Ștergerea (cu sesiunile ei); ajunge ca ștergere și pe telefon. */
+    fun delete(uid: String) {
+        stopIfRunning(uid)
+        sessions().filter { it.activityUid == uid }.forEach { store.delete("work_session", it.uid) }
+        store.delete("activity", uid)
+        changed()
+    }
+
+    /** O activitate terminată redevine de făcut (de ex. bifată din greșeală). */
+    fun reopen(uid: String) = edit(uid) { put("state", if (trackedMinutes(uid) > 0) "IN_PROGRESS" else "PLANNED") }
+
+    fun sessionsOf(uid: String): List<Session> = sessions().filter { it.activityUid == uid }.sortedBy { it.startedAt }
+
+    /**
+     * Cât durează de obicei, din istoric (aceeași logică ca pe telefon): activitățile terminate cu durată sigură
+     * (cronometru, corectată de tine, locație, calculator), cele recente cântărind mai mult.
+     */
+    fun estimate(a: Act): md.utm.digitalmirror.domain.HistoryEstimator.Estimate {
+        val cats = categories().map { it.uid }
+        fun catId(uid: String?) = uid?.let { cats.indexOf(it) }?.takeIf { it >= 0 }?.toLong()
+        val today = LocalDate.now()
+        val reliable = setOf("TIMER", "MANUAL", "LOCATION", "COMPUTER")
+        val history = activities()
+            .filter { it.uid != a.uid && (it.state == "DONE" || it.state == "PARTIAL") && (it.actualMinutes ?: 0) > 0 }
+            .filter { it.data.isNull("actualSource") || it.data.optString("actualSource") in reliable }
+            .map {
+                md.utm.digitalmirror.domain.HistoryEstimator.Sample(
+                    titleKey = it.data.optString("titleKey").ifBlank { TitleKey.of(it.title) },
+                    categoryId = catId(it.categoryUid),
+                    baseMinutes = it.data.optInt("userGuessMinutes").takeIf { m -> m > 0 } ?: it.plannedMinutes,
+                    actualMinutes = it.actualMinutes!!,
+                    ageDays = java.time.temporal.ChronoUnit.DAYS.between(it.date, today).toDouble().coerceAtLeast(0.0)
+                )
+            }
+        val guess = a.data.optInt("userGuessMinutes").takeIf { it > 0 } ?: a.plannedMinutes
+        return md.utm.digitalmirror.domain.HistoryEstimator.estimate(history, TitleKey.of(a.title), catId(a.categoryUid), guess)
+    }
+
+    /** Blocurile fixe (Cursuri…) dintr-o zi, pentru orar. */
+    fun fixedBlocks(date: LocalDate): List<Availability.Block> = Availability.blocksFor(date, rules(), daysOff())
 
     // ---- închiderea zilei ----
 

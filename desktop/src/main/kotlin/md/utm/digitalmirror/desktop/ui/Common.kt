@@ -74,3 +74,22 @@ fun AddField(placeholder: String = "licență 2h, sală 1h la 18", onAdd: (Strin
         }
     )
 }
+
+/** O tastă sau o combinație („Ctrl K”), ca în meniurile aplicațiilor de birou. */
+@Composable
+fun KeyHint(keys: String) {
+    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+        Text(
+            keys, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/** „joi 4 dec”, „azi”, „mâine”. */
+fun dayName(date: java.time.LocalDate, today: java.time.LocalDate = java.time.LocalDate.now()): String = when (date) {
+    today -> "azi"
+    today.plusDays(1) -> "mâine"
+    today.minusDays(1) -> "ieri"
+    else -> "${DAYS_FULL[date.dayOfWeek.value - 1].lowercase()} ${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
+}
